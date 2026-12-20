@@ -56,9 +56,9 @@ pub fn spawn_network_watcher(
     ))
 }
 
-fn start_platform_watcher(
-    tx: mpsc::UnboundedSender<String>,
-) -> Result<(Option<JoinHandle<()>>, Option<Box<dyn Send>>)> {
+type PlatformWatcher = (Option<JoinHandle<()>>, Option<Box<dyn Send>>);
+
+fn start_platform_watcher(tx: mpsc::UnboundedSender<String>) -> Result<PlatformWatcher> {
     #[cfg(target_os = "linux")]
     {
         let task = linux::spawn(tx)?;
