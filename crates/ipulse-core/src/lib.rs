@@ -1,3 +1,7 @@
 //! Core DDNS engine, cross-platform IP discovery, network watcher, Cloudflare provider, and webhooks.
 
+pub mod config;
+pub mod error;
+pub mod paths;
+
 pub const APP_NAME: &str = "IPulse";
