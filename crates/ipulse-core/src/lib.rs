@@ -2,6 +2,7 @@
 
 pub mod config;
 pub mod error;
+pub mod ip;
 pub mod paths;
 
 pub const APP_NAME: &str = "IPulse";
