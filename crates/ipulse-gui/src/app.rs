@@ -1096,9 +1096,17 @@ fn non_empty_opt(s: &str) -> Option<String> {
 }
 
 fn open_main_window() -> (window::Id, Task<window::Id>) {
+    let icon = window::icon::from_rgba(
+        crate::tray::icons::render_rgba(crate::tray::icons::TrayIconTone::Ok),
+        crate::tray::icons::ICON_SIZE as u32,
+        crate::tray::icons::ICON_SIZE as u32,
+    )
+    .ok();
+
     window::open(window::Settings {
-        size: Size::new(920.0, 620.0),
-        min_size: Some(Size::new(780.0, 500.0)),
+        size: Size::new(1000.0, 640.0),
+        min_size: Some(Size::new(860.0, 540.0)),
+        icon,
         exit_on_close_request: false,
         ..window::Settings::default()
     })

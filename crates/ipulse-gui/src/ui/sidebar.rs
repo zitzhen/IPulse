@@ -116,7 +116,7 @@ pub fn view<'a>(app: &'a App, p: Palette) -> Element<'a, Message> {
     .height(Length::Fill);
 
     container(content)
-        .width(192)
+        .width(216)
         .height(Length::Fill)
         .style(theme::sidebar_style(p))
         .into()

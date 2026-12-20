@@ -61,6 +61,7 @@ pub fn view<'a>(app: &'a App, p: Palette) -> Element<'a, Message> {
 
     let v4_card = ip_meter_card(
         "IPv4 · A",
+        false,
         app.config.ip.v4.enabled,
         snap.ipv4.as_ref(),
         snap.ipv4_error.as_deref(),
@@ -72,6 +73,7 @@ pub fn view<'a>(app: &'a App, p: Palette) -> Element<'a, Message> {
 
     let v6_card = ip_meter_card(
         "IPv6 · AAAA",
+        true,
         app.config.ip.v6.enabled,
         snap.ipv6.as_ref(),
         snap.ipv6_error.as_deref(),
@@ -236,6 +238,7 @@ pub fn view<'a>(app: &'a App, p: Palette) -> Element<'a, Message> {
 #[allow(clippy::too_many_arguments)]
 fn ip_meter_card<'a>(
     label: &'a str,
+    is_v6: bool,
     enabled: bool,
     detected: Option<&'a DetectedIp>,
     err: Option<&'a str>,
@@ -293,31 +296,28 @@ fn ip_meter_card<'a>(
         )
     };
 
-    let top = row![
+    let mut top = row![
         text(label).size(11).font(p.mono_font()).color(p.muted),
         horizontal_space(),
-        text(source_tag).size(11).font(p.mono_font()).color(p.muted),
     ]
-    .align_y(Alignment::Center);
-
-    let mut ip_row = row![
-        text(ip_display)
-            .size(18)
-            .font(p.mono_font())
-            .color(p.ink),
-        horizontal_space(),
-    ]
+    .spacing(8)
     .align_y(Alignment::Center);
 
     if let Some(val) = copy_value {
         let btn_label = if is_copied { s.copied } else { s.btn_copy };
-        ip_row = ip_row.push(
+        top = top.push(
             button(text(btn_label).size(11).font(p.mono_font()))
-                .padding([4, 8])
+                .padding([3, 8])
                 .style(theme::secondary_button(p))
                 .on_press(Message::CopyIp(copy_key, val)),
         );
     }
+
+    let ip_size = if is_v6 { 15 } else { 18 };
+    let ip_line = text(ip_display)
+        .size(ip_size)
+        .font(p.mono_font())
+        .color(p.ink);
 
     let detail_color = if err.is_some() && detected.is_none() {
         p.error
@@ -329,13 +329,17 @@ fn ip_meter_card<'a>(
 
     let content = column![
         top,
-        ip_row,
+        ip_line,
+        text(source_tag)
+            .size(11)
+            .font(p.mono_font())
+            .color(p.muted),
         text(detail_line)
             .size(11)
             .font(p.mono_font())
             .color(detail_color),
     ]
-    .spacing(8);
+    .spacing(6);
 
     container(content)
         .padding([14, 16])
