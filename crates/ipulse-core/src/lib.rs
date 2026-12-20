@@ -1,6 +1,7 @@
 //! Core DDNS engine, cross-platform IP discovery, network watcher, Cloudflare provider, and webhooks.
 
 pub mod config;
+pub mod engine;
 pub mod error;
 pub mod history;
 pub mod ip;
