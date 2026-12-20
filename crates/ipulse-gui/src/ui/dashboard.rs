@@ -1,5 +1,5 @@
 use iced::widget::{
-    Column, button, column, container, horizontal_rule, horizontal_space, row, scrollable, text,
+    Column, button, column, container, horizontal_rule, horizontal_space, row, scrollable,
 };
 use iced::{Alignment, Element, Length};
 use ipulse_core::engine::{LogLevel, RecordSyncState};
@@ -7,7 +7,7 @@ use ipulse_core::ip::{DetectedIp, IpSourceKind};
 
 use crate::app::{App, Message};
 use crate::i18n::Strings;
-use crate::theme::{self, Palette};
+use crate::theme::{self, Palette, txt as text};
 
 pub fn view<'a>(app: &'a App, p: Palette) -> Element<'a, Message> {
     let s = app.lang.strings();

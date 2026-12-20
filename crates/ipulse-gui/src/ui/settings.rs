@@ -1,6 +1,6 @@
 use iced::widget::{
     Column, button, checkbox, column, container, horizontal_rule, horizontal_space, pick_list, row,
-    scrollable, text, text_input,
+    scrollable, text_input,
 };
 use iced::{Alignment, Element, Length};
 use ipulse_core::config::{
@@ -10,7 +10,7 @@ use ipulse_core::config::{
 use ipulse_core::webhook::WebhookPreset;
 
 use crate::app::{App, Message};
-use crate::theme::{self, Palette};
+use crate::theme::{self, Palette, txt as text};
 
 #[derive(Debug, Clone)]
 pub struct SettingsDraft {

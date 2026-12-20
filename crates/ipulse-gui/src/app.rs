@@ -166,7 +166,14 @@ pub struct App {
 }
 
 pub fn run_daemon() -> iced::Result {
+    let fonts = crate::theme::init_system_fonts();
+    tracing::info!(
+        sans = fonts.sans_name,
+        mono = fonts.mono_name,
+        "launching IPulse desktop daemon"
+    );
     iced::daemon(App::title, App::update, App::view)
+        .default_font(fonts.sans)
         .subscription(App::subscription)
         .theme(App::theme)
         .run_with(App::boot)

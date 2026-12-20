@@ -1,12 +1,12 @@
 use iced::widget::{
-    Column, button, column, container, horizontal_rule, horizontal_space, row, scrollable, text,
+    Column, button, column, container, horizontal_rule, horizontal_space, row, scrollable,
 };
 use iced::{Alignment, Element, Length};
 use ipulse_core::engine::LogLevel;
 use ipulse_core::history::HistoryAction;
 
 use crate::app::{App, HistoryTab, LogFilter, Message};
-use crate::theme::{self, Palette};
+use crate::theme::{self, Palette, txt as text};
 
 pub fn view<'a>(app: &'a App, p: Palette) -> Element<'a, Message> {
     let s = app.lang.strings();

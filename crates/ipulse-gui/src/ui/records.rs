@@ -1,11 +1,11 @@
 use iced::widget::{
     Column, button, checkbox, column, container, horizontal_rule, horizontal_space, row, scrollable,
-    text, text_input,
+    text_input,
 };
 use iced::{Alignment, Element, Length};
 
 use crate::app::{App, Message};
-use crate::theme::{self, Palette};
+use crate::theme::{self, Palette, txt as text};
 
 #[derive(Debug, Clone)]
 pub struct RecordForm {

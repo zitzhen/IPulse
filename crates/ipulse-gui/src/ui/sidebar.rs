@@ -1,9 +1,9 @@
-use iced::widget::{Column, button, column, container, horizontal_rule, row, text, vertical_space};
+use iced::widget::{Column, button, column, container, horizontal_rule, row, vertical_space};
 use iced::{Alignment, Element, Length};
 use ipulse_core::engine::EngineHealth;
 
 use crate::app::{App, Message, Page};
-use crate::theme::{self, Palette};
+use crate::theme::{self, Palette, txt as text};
 
 pub fn view<'a>(app: &'a App, p: Palette) -> Element<'a, Message> {
     let s = app.lang.strings();
