@@ -2,9 +2,11 @@
 
 pub mod config;
 pub mod error;
+pub mod history;
 pub mod ip;
 pub mod paths;
 pub mod provider;
 pub mod watcher;
+pub mod webhook;
 
 pub const APP_NAME: &str = "IPulse";
