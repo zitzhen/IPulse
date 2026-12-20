@@ -4,5 +4,6 @@ pub mod config;
 pub mod error;
 pub mod ip;
 pub mod paths;
+pub mod watcher;
 
 pub const APP_NAME: &str = "IPulse";
