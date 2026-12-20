@@ -284,6 +284,16 @@ pub fn danger_button(p: Palette) -> impl Fn(&Theme, button::Status) -> button::S
     }
 }
 
+pub fn toggle_button(p: Palette, active: bool) -> impl Fn(&Theme, button::Status) -> button::Style {
+    move |theme, status| {
+        if active {
+            primary_button(p)(theme, status)
+        } else {
+            secondary_button(p)(theme, status)
+        }
+    }
+}
+
 pub fn nav_button(p: Palette, active: bool) -> impl Fn(&Theme, button::Status) -> button::Style {
     move |_, status| {
         let hovered = matches!(status, button::Status::Hovered);

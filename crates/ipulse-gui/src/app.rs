@@ -4,7 +4,7 @@ use std::sync::Arc;
 use iced::futures::stream;
 use iced::widget::row;
 use iced::{Element, Size, Subscription, Task, Theme, clipboard, window};
-use ipulse_core::config::Config;
+use ipulse_core::config::{Config, RecordConfig};
 use ipulse_core::engine::{
     EngineEvent, EngineHandle, EngineSnapshot, LogEntry, LogLevel, SyncEngine,
 };
@@ -19,6 +19,7 @@ use crate::platform::{SingleInstanceGuard, send_notification, set_autostart};
 use crate::theme::ActiveTheme;
 use crate::tray::{TrayCommand, TrayHandle, TraySnapshot};
 use crate::ui;
+use crate::ui::records::RecordForm;
 
 const MAX_IN_MEMORY_LOGS: usize = 300;
 const MAX_IN_MEMORY_HISTORY: usize = 200;
@@ -58,7 +59,27 @@ pub enum Message {
     CopyIp(&'static str, String),
     ClearCopied,
     InterfacesLoaded(Vec<NetworkInterfaceInfo>),
-    NoOp,
+
+    // Records CRUD
+    OpenAddRecord,
+    EditRecord(usize),
+    DeleteRecord(usize),
+    CancelRecordForm,
+    RecordFormDomain(String),
+    RecordFormAccount(String),
+    RecordFormZoneId(String),
+    RecordFormTtl(String),
+    RecordFormIpv4(bool),
+    RecordFormIpv6(bool),
+    RecordFormProxied(bool),
+    RecordFormCreateMissing(bool),
+    SaveRecordForm,
+
+    // History & Logs
+    SetHistoryTab(HistoryTab),
+    SetLogFilter(LogFilter),
+    ClearLogs,
+    CopyLogs,
 }
 
 pub struct App {
@@ -79,6 +100,10 @@ pub struct App {
     pub logs: VecDeque<LogEntry>,
     pub interfaces: Vec<NetworkInterfaceInfo>,
     pub copied_label: Option<&'static str>,
+
+    pub record_form: Option<RecordForm>,
+    pub history_tab: HistoryTab,
+    pub log_filter: LogFilter,
 }
 
 pub fn run_daemon() -> iced::Result {
@@ -182,6 +207,9 @@ impl App {
             logs: VecDeque::new(),
             interfaces: Vec::new(),
             copied_label: None,
+            record_form: None,
+            history_tab: HistoryTab::Timeline,
+            log_filter: LogFilter::All,
         };
 
         (
@@ -359,8 +387,203 @@ impl App {
                 Task::none()
             }
 
-            Message::NoOp => Task::none(),
+            Message::OpenAddRecord => {
+                let default_acc = self
+                    .config
+                    .accounts
+                    .keys()
+                    .next()
+                    .cloned()
+                    .unwrap_or_else(|| "default".to_string());
+                self.record_form = Some(RecordForm::new_empty(default_acc));
+                Task::none()
+            }
+
+            Message::EditRecord(idx) => {
+                if let Some(rec) = self.config.records.get(idx) {
+                    self.record_form = Some(RecordForm::from_existing(idx, rec));
+                }
+                Task::none()
+            }
+
+            Message::DeleteRecord(idx) => {
+                if idx < self.config.records.len() {
+                    let removed = self.config.records.remove(idx);
+                    self.persist_and_reload();
+                    self.push_info_log("CONFIG", format!("deleted record {}", removed.name));
+                }
+                Task::none()
+            }
+
+            Message::CancelRecordForm => {
+                self.record_form = None;
+                Task::none()
+            }
+
+            Message::RecordFormDomain(v) => {
+                if let Some(f) = &mut self.record_form {
+                    f.name = v;
+                }
+                Task::none()
+            }
+            Message::RecordFormAccount(v) => {
+                if let Some(f) = &mut self.record_form {
+                    f.account = v;
+                }
+                Task::none()
+            }
+            Message::RecordFormZoneId(v) => {
+                if let Some(f) = &mut self.record_form {
+                    f.zone_id = v;
+                }
+                Task::none()
+            }
+            Message::RecordFormTtl(v) => {
+                if let Some(f) = &mut self.record_form {
+                    f.ttl = v;
+                }
+                Task::none()
+            }
+            Message::RecordFormIpv4(v) => {
+                if let Some(f) = &mut self.record_form {
+                    f.ipv4 = v;
+                }
+                Task::none()
+            }
+            Message::RecordFormIpv6(v) => {
+                if let Some(f) = &mut self.record_form {
+                    f.ipv6 = v;
+                }
+                Task::none()
+            }
+            Message::RecordFormProxied(v) => {
+                if let Some(f) = &mut self.record_form {
+                    f.proxied = v;
+                }
+                Task::none()
+            }
+            Message::RecordFormCreateMissing(v) => {
+                if let Some(f) = &mut self.record_form {
+                    f.create_if_missing = v;
+                }
+                Task::none()
+            }
+
+            Message::SaveRecordForm => {
+                let Some(form) = self.record_form.clone() else {
+                    return Task::none();
+                };
+                let ttl = match form.ttl.trim().parse::<u32>() {
+                    Ok(t) => t,
+                    Err(_) => {
+                        if let Some(f) = &mut self.record_form {
+                            f.error = Some("TTL must be a positive integer (1 = Auto)".into());
+                        }
+                        return Task::none();
+                    }
+                };
+                let new_rec = RecordConfig {
+                    account: form.account.trim().to_string(),
+                    name: form.name.trim().to_string(),
+                    zone_id: {
+                        let z = form.zone_id.trim();
+                        if z.is_empty() { None } else { Some(z.to_string()) }
+                    },
+                    ipv4: form.ipv4,
+                    ipv6: form.ipv6,
+                    proxied: form.proxied,
+                    ttl,
+                    create_if_missing: form.create_if_missing,
+                    ..RecordConfig::default()
+                };
+
+                let mut candidate = self.config.clone();
+                if let Some(idx) = form.editing_index {
+                    if idx < candidate.records.len() {
+                        candidate.records[idx] = new_rec;
+                    }
+                } else {
+                    candidate.records.push(new_rec);
+                }
+
+                match candidate.validate() {
+                    Ok(()) => {
+                        self.config = candidate;
+                        self.record_form = None;
+                        self.persist_and_reload();
+                        self.push_info_log("CONFIG", "saved DNS record changes");
+                    }
+                    Err(err) => {
+                        if let Some(f) = &mut self.record_form {
+                            f.error = Some(err.to_string());
+                        }
+                    }
+                }
+                Task::none()
+            }
+
+            Message::SetHistoryTab(tab) => {
+                self.history_tab = tab;
+                Task::none()
+            }
+
+            Message::SetLogFilter(filter) => {
+                self.log_filter = filter;
+                Task::none()
+            }
+
+            Message::ClearLogs => {
+                self.logs.clear();
+                Task::none()
+            }
+
+            Message::CopyLogs => {
+                let text_dump = self
+                    .logs
+                    .iter()
+                    .filter(|e| match self.log_filter {
+                        LogFilter::All => true,
+                        LogFilter::Info => e.level == LogLevel::Info,
+                        LogFilter::Warn => e.level == LogLevel::Warn,
+                        LogFilter::Error => e.level == LogLevel::Error,
+                    })
+                    .map(|e| {
+                        format!(
+                            "{} [{}] {}",
+                            e.timestamp.format("%Y-%m-%d %H:%M:%S"),
+                            e.tag,
+                            e.message
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                self.copied_label = Some("logs");
+                let clear = Task::perform(
+                    async {
+                        tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+                    },
+                    |()| Message::ClearCopied,
+                );
+                Task::batch([clipboard::write(text_dump), clear])
+            }
         }
+    }
+
+    pub fn persist_and_reload(&mut self) {
+        if let Err(err) = self.config.save_atomic(&self.paths.config_file) {
+            self.push_log(LogEntry {
+                timestamp: chrono::Utc::now(),
+                level: LogLevel::Error,
+                tag: "CONFIG".to_string(),
+                message: format!("failed to save config: {err}"),
+            });
+            return;
+        }
+        let engine = self.engine.clone();
+        let cfg = self.config.clone();
+        tokio::spawn(async move {
+            engine.reload_config(cfg).await;
+        });
     }
 
     fn view(&self, _window: window::Id) -> Element<'_, Message> {
