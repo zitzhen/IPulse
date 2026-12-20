@@ -1,0 +1,17 @@
+[Unit]
+Description=IPulse Cloudflare DDNS Daemon
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/ipulse run --config /etc/ipulse/config.toml
+EnvironmentFile=-/etc/ipulse/env
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/ipulse /etc/ipulse
+
+[Install]
+WantedBy=multi-user.target
